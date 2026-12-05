@@ -76,9 +76,22 @@ function review() {
   ];
   document.querySelector('#profile-review').replaceChildren(...rows.flatMap(([key, value]) => textPair(key, value)));
   const preview = document.querySelector('#estimate-preview');
-  preview.textContent = summary.errors.length ? summary.errors.join(' ') : summary.blocked
-    ? 'This profile needs an individualized professional plan. An automated chart will not be generated.'
-    : `Estimated maintenance: ${summary.maintenance} kcal/day · Sample goal: ${summary.target} kcal/day. These are rough estimates.`;
+  preview.replaceChildren();
+  if (summary.errors.length || summary.blocked) {
+    preview.textContent = summary.errors.length ? summary.errors.join(' ') : 'This profile needs an individualized professional plan. An automated chart will not be generated.';
+    return;
+  }
+  const grid = document.createElement('div'); grid.className = 'estimate-grid';
+  for (const [key, value] of [['BMR', `${summary.bmr} kcal`], ['TDEE', `${summary.maintenance} kcal`], ['BMI', `${summary.bmi}`], ['Target Cal', `${summary.target} kcal`]]) {
+    const item = document.createElement('div'); item.append(stat(key, value)); grid.append(item);
+  }
+  const heading = document.createElement('h4'); heading.textContent = 'Target Macronutrient Breakdown';
+  const macro = document.createElement('div'); macro.className = 'estimate-macros';
+  for (const [key, value] of [['Protein', `${Math.round(summary.target * .2 / 4)}g`], ['Carbs', `${Math.round(summary.target * .5 / 4)}g`], ['Fats', `${Math.round(summary.target * .3 / 9)}g`]]) {
+    const item = document.createElement('div'); item.append(stat(key, value)); macro.append(item);
+  }
+  const note = document.createElement('small'); note.textContent = 'Approximate display benchmarks; not individualized targets.';
+  preview.append(grid, heading, macro, note);
 }
 
 next.addEventListener('click', () => {
