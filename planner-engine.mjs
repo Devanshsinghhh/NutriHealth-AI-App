@@ -113,14 +113,14 @@ function mealFromTemplate(templates, start, profile, foodMap, target) {
   return null;
 }
 
-export function generatePlan(profile, foods) {
+export function generatePlan(profile, foods, seed = 0) {
   const summary = estimate(profile);
   if (summary.errors.length || summary.blocked) return { summary, days: [] };
   const map = new Map(foods.map(food => [food.name, food]));
   const days = DAYS.map((name, index) => {
     const meals = {};
     for (const [meal, weight] of Object.entries(MEAL_WEIGHTS)) {
-      meals[meal] = mealFromTemplate(TEMPLATES[meal], index, profile, map, summary.target * weight);
+      meals[meal] = mealFromTemplate(TEMPLATES[meal], index + seed * (meal === 'Lunch' ? 2 : meal === 'Snack' ? 3 : 1), profile, map, summary.target * weight);
     }
     if (Object.values(meals).some(meal => !meal)) return null;
     const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
