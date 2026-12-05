@@ -5,7 +5,7 @@ This repository contains the **compiled Android APK** supplied for the project a
 ## Contents
 
 - [APK release asset](https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/download/v1.0.0-apk/base.apk) — original Android package (49,025,744 bytes; SHA-256 `9e4f668fd513cd57dbe357cc6dd7001ec3bd382525c968a4d0cd53d47e553a53`). GitHub stores this large binary as a release asset, rather than a tracked repository file.
-- `index.html`, `styles.css`, `planner.css`, `app.js`, `planner.js`, `planner-engine.mjs` — local web app with a profile wizard, seven-day sample chart, food explorer, print/export controls, optional browser-only save, and APK download.
+- `index.html`, `styles.css`, `planner.css`, `dashboard.css`, `app.js`, `planner.js`, `planner-engine.mjs`, `dashboard.js` — local web app with a profile wizard, overview dashboard, seven-day sample chart, nutrition analytics, local diet guide, food explorer, print/export controls, optional browser-only save, and APK download.
 - `foods.json` — valid nutrition rows extracted from the CSV packaged in the APK. Six malformed CSV rows were skipped by the web companion.
 
 ## Run the web companion locally
@@ -23,11 +23,11 @@ Open <http://localhost:8000/> and select **Build a sample plan**. The webpage ru
 1. Collects adult age, sex used for the energy estimate, height, weight, and activity level.
 2. Collects a weight goal and health conditions.
 3. Collects a diet preference and named allergies/intolerances.
-4. Reviews the profile and generates an approximate seven-day chart with four meal slots and dataset nutrition totals.
+4. Reviews the profile and generates an approximate seven-day chart with four meal slots and dataset nutrition totals. The dashboard shows a profile overview, average nutrition values, a day-by-day chart, and an option to rotate the sample meal selection.
 
 The planner uses the Mifflin–St Jeor resting-energy equation and rough activity multipliers. It adjusts the estimated maintenance energy by 10% for weight loss or gain, subject to a conservative minimum. It selects from named meal combinations in the APK's food dataset and scales listed servings; it does not make an AI model call. The day total may differ from the estimated target.
 
-Plans can be printed as a seven-day table or exported as JSON. The profile is kept in browser memory and written to that browser's local storage only when **Save plan** is selected. Exported JSON includes the profile information.
+Plans can be printed as a seven-day table or exported as JSON. The local diet guide explains the displayed calculations and limitations using preset responses; it is not a connected AI model. The profile is kept in browser memory and written to that browser's local storage only when **Save plan** is selected. Exported JSON includes the profile information.
 
 ## Safety and data limits
 
