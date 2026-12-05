@@ -47,7 +47,7 @@ function showStep(index) {
 }
 
 function checkBaseline() {
-  const fields = [...panels[0].querySelectorAll('input,select')];
+  const fields = [...panels[0].querySelectorAll('input:not([type=radio]),select')];
   const invalid = fields.find(field => !field.checkValidity());
   if (invalid) {
     showError('Complete your age, sex, height, weight, and activity level within the shown ranges.');
@@ -103,7 +103,7 @@ function renderDay(index) {
   const tabs = document.querySelector('#day-tabs');
   tabs.replaceChildren(...current.result.days.map((entry, i) => {
     const button = document.createElement('button');
-    button.type = 'button'; button.role = 'tab'; button.textContent = entry.name.slice(0, 3);
+    button.type = 'button'; button.role = 'tab'; button.textContent = `Day ${i + 1} (${entry.name.slice(0, 3)})`;
     button.setAttribute('aria-selected', String(i === index));
     button.addEventListener('click', () => renderDay(i));
     return button;
@@ -111,19 +111,28 @@ function renderDay(index) {
   const detail = document.querySelector('#day-detail');
   detail.replaceChildren();
   const heading = document.createElement('div'); heading.className = 'day-summary';
-  const title = document.createElement('h4'); title.textContent = day.name;
-  const totals = document.createElement('span'); totals.textContent = `${day.totals.calories} kcal · ${day.totals.protein}g protein · ${day.totals.carbs}g carbs · ${day.totals.fat}g fat`;
+  const title = document.createElement('h4'); title.textContent = `${day.name} Daily Summary`;
+  const totals = document.createElement('span'); totals.textContent = `${day.totals.calories} / ${current.result.summary.target} kcal · P ${day.totals.protein}g · C ${day.totals.carbs}g · F ${day.totals.fat}g`;
   heading.append(title, totals); detail.append(heading);
+  const schedule = document.createElement('h4'); schedule.textContent = 'Recommended Food Schedule & Nutrition'; detail.append(schedule);
   const list = document.createElement('div'); list.className = 'meal-list';
+  const times = { Breakfast: '8:00 AM', Snack: '11:00 AM / 4:30 PM', Lunch: '1:30 PM', Dinner: '7:30 PM' };
   for (const [name, meal] of Object.entries(day.meals)) {
     const card = document.createElement('article'); card.className = 'meal-card';
     const head = document.createElement('div'); head.className = 'meal-head';
     const mealName = document.createElement('h5'); mealName.textContent = name;
-    const kcal = document.createElement('strong'); kcal.textContent = `${meal.totals.calories} kcal`;
+    const kcal = document.createElement('strong'); kcal.textContent = times[name] || `${meal.totals.calories} kcal`;
     head.append(mealName, kcal);
     const contents = document.createElement('p'); contents.textContent = meal.items.join(' + ');
-    const portions = document.createElement('small'); portions.textContent = `Approx. ${meal.servings}× each listed serving · P ${meal.totals.protein}g · C ${meal.totals.carbs}g · F ${meal.totals.fat}g`;
-    card.append(head, contents, portions); list.append(card);
+    const panel = document.createElement('div'); panel.className = 'nutrient-panel';
+    const label = document.createElement('strong'); label.textContent = 'Nutritional Composition:';
+    const chips = document.createElement('div'); chips.className = 'nutrient-chips';
+    for (const [caption, value, css] of [['Calories', `${meal.totals.calories} kcal`, 'energy'], ['Protein', `${meal.totals.protein}g`, 'protein'], ['Carbs', `${meal.totals.carbs}g`, 'carbs'], ['Fat', `${meal.totals.fat}g`, 'fat'], ['Fiber', `${meal.totals.fiber}g`, 'fiber']]) {
+      const chip = document.createElement('span'); chip.className = `nutrient-chip ${css}`; chip.textContent = `${caption}: ${value}`; chips.append(chip);
+    }
+    panel.append(label, chips);
+    const portions = document.createElement('small'); portions.textContent = `Approx. ${meal.servings}× each listed serving. The dataset does not include reliable sugar or sodium for this web chart.`;
+    card.append(head, contents, panel, portions); list.append(card);
   }
   detail.append(list);
 }
@@ -132,8 +141,9 @@ function renderPlan() {
   const { profile, result } = current;
   const { summary, days } = result;
   output.hidden = false;
+  const goalName = { lose: 'Decrease Weight', maintain: 'Maintain Weight', gain: 'Increase Weight' };
   document.querySelector('#plan-subtitle').textContent = days.length
-    ? `Goal: ${profile.goal} · ${profile.diet} · approximate dataset servings`
+    ? `${profile.conditions.length ? 'Conditions selected' : 'Healthy / General'} • ${goalName[profile.goal]} · approximate servings`
     : 'A sample chart cannot be generated for this profile.';
   document.querySelector('#plan-stats').replaceChildren(
     stat('Estimated BMI', summary.bmi ?? '—'),
