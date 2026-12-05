@@ -5,8 +5,9 @@ This repository contains the **compiled Android APK** supplied for the project a
 ## Contents
 
 - [APK release asset](https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/download/v1.0.0-apk/base.apk) — original Android package (49,025,744 bytes; SHA-256 `9e4f668fd513cd57dbe357cc6dd7001ec3bd382525c968a4d0cd53d47e553a53`). GitHub stores this large binary as a release asset, rather than a tracked repository file.
-- `index.html`, `styles.css`, `planner.css`, `dashboard.css`, `app.js`, `planner.js`, `planner-engine.mjs`, `dashboard.js` — local web app with a profile wizard, overview dashboard, seven-day sample chart, nutrition analytics, local diet guide, food explorer, print/export controls, optional browser-only save, and APK download.
-- `foods.json` — valid nutrition rows extracted from the CSV packaged in the APK. Six malformed CSV rows were skipped by the web companion.
+- `index.html`, `styles.css`, `planner.css`, `dashboard.css`, `apk-theme.css`, `app.js`, `planner.js`, `planner-engine.mjs`, `dashboard.js` — local web app with a profile wizard, overview dashboard, seven-day sample chart, nutrition analytics, local diet guide, food explorer, print/export controls, optional browser-only save, and APK download.
+- `foods.json` — all 676 food rows from the CSV packaged in the APK, including sugars, sodium, cholesterol and suggested water intake. Six rows had unquoted commas in food names and were repaired explicitly.
+- `scripts/extract_apk_foods.py` — reproducible extractor for `foods.json`: `python3 scripts/extract_apk_foods.py base.apk foods.json`.
 
 ## Run the web companion locally
 
@@ -31,7 +32,7 @@ Plans can be printed as a seven-day table or exported as JSON. The local diet gu
 
 ## Safety and data limits
 
-- The supplied CSV has six malformed rows that were omitted from the web explorer; the remaining values were not checked against a validated nutrition database.
+- The APK CSV's six malformed rows were repaired and checked for the expected column count. Its nutrient values were not checked against a validated nutrition database. In particular, the water-intake column is a suggested amount alongside foods, not measured water contained in the food.
 - The CSV does not supply full ingredients, cross-contact details, preparation methods, or reliable information for all medical restrictions. Name-based allergy exclusions cannot guarantee a food is safe.
 - A selected health condition is flagged for clinician/dietitian review. The planner does not implement disease-specific medical nutrition therapy. It does not generate an automated chart for kidney disease or pregnancy/breastfeeding.
 - The estimate is for adults. It is not a diagnosis or prescription. If the profile is outside the supported range, or weight loss is requested below an estimated BMI of 18.5, the chart is unavailable.
