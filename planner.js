@@ -154,6 +154,7 @@ function renderPlan() {
   }
   else { document.querySelector('#day-tabs').replaceChildren(); document.querySelector('#day-detail').replaceChildren(); }
   output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.dispatchEvent(new CustomEvent('nutrihealth:plan', { detail: current }));
 }
 
 function renderPrintChart(days) {
@@ -186,6 +187,15 @@ form.addEventListener('submit', event => {
   const result = generatePlan(profile, foods);
   if (result.summary.errors.length) return showError(result.summary.errors.join(' '));
   current = { profile, result }; dayIndex = 0;
+  renderPlan();
+});
+
+document.addEventListener('nutrihealth:regenerate', event => {
+  if (!current || !foods || current.result.summary.blocked) return;
+  const seed = Number(event.detail?.seed) || 1;
+  current.result = generatePlan(current.profile, foods, seed);
+  dayIndex = 0;
+  document.querySelector('#save-plan').textContent = 'Save plan';
   renderPlan();
 });
 
