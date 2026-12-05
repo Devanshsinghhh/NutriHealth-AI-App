@@ -1,6 +1,6 @@
 const tabs = [...document.querySelectorAll('.dashboard-tabs button')];
 const views = new Map(tabs.map(button => [button.dataset.view, document.querySelector(`#view-${button.dataset.view}`)]));
-let activeView = 'overview';
+let activeView = 'chart';
 let current = null;
 let regeneration = 0;
 
@@ -62,16 +62,18 @@ function analytics({ result }) {
   const container = document.querySelector('#analytics-content');
   const days = result.days;
   if (!days.length) { container.replaceChildren(element('p', 'No chart is available for analysis.')); return; }
-  const avg = { calories: average(days, 'calories'), protein: average(days, 'protein'), carbs: average(days, 'carbs'), fat: average(days, 'fat'), fiber: average(days, 'fiber') };
+  const day = days[document.querySelector('#day-tabs button[aria-selected=true]') ? [...document.querySelectorAll('#day-tabs button')].findIndex(button => button.getAttribute('aria-selected') === 'true') : 0] || days[0];
+  const avg = day.totals;
   const energy = result.summary.target;
   const metrics = element('div', undefined, 'analytics-list');
   metrics.append(
-    metric('Daily energy', avg.calories, energy, ' kcal', 'green'),
-    metric('Protein', avg.protein, Math.round(energy * 0.2 / 4), ' g', 'blue'),
-    metric('Carbohydrate', avg.carbs, Math.round(energy * 0.5 / 4), ' g', 'gold'),
-    metric('Fat', avg.fat, Math.round(energy * 0.3 / 9), ' g', 'coral')
+    metric('Daily Energy (kcal)', avg.calories, energy, ' kcal', 'green'),
+    metric('Protein (g)', avg.protein, Math.round(energy * 0.2 / 4), ' g', 'green'),
+    metric('Carbohydrates (g)', avg.carbs, Math.round(energy * 0.5 / 4), ' g', 'blue'),
+    metric('Fats (g)', avg.fat, Math.round(energy * 0.3 / 9), ' g', 'gold'),
+    metric('Dietary Fiber (g)', avg.fiber, 30, ' g', 'purple')
   );
-  const foot = element('p', `Average fiber: ${avg.fiber} g/day. Macro reference bands (20% protein, 50% carbohydrate, 30% fat) are display benchmarks, not an individualized prescription.`, 'analytics-foot');
+  const foot = element('p', `${day.name} chart totals. Sodium and sugars are unavailable in this web dataset. Macro reference bands (20% protein, 50% carbohydrate, 30% fat) are display benchmarks, not an individualized prescription.`, 'analytics-foot');
   const week = element('div', undefined, 'weekly-bars');
   week.append(element('h5', 'Daily energy across the week'));
   const bars = element('div', undefined, 'weekly-grid');
