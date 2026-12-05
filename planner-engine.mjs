@@ -105,8 +105,12 @@ function mealFromTemplate(templates, start, profile, foodMap, target) {
     if (base <= 0) continue;
     // A common multiplier keeps a recipe's proportions intact. It is only an approximate serving guide.
     const servings = Math.max(0.65, Math.min(2, Math.round((target / base) * 4) / 4));
-    const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
-    for (const food of foods) for (const key of Object.keys(totals)) totals[key] += food[key] * servings;
+    const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0, water: 0 };
+    for (const food of foods) for (const key of Object.keys(totals)) {
+      if (key !== 'water') totals[key] += (Number(food[key]) || 0) * servings;
+    }
+    // Water_Intake is a suggested drink alongside a food, not food water content.
+    totals.water = Math.max(0, ...foods.map(food => Number(food.water) || 0));
     for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key]);
     return { items: foods.map(({ name }) => name), servings, totals };
   }
@@ -123,7 +127,7 @@ export function generatePlan(profile, foods, seed = 0) {
       meals[meal] = mealFromTemplate(TEMPLATES[meal], index + seed * (meal === 'Lunch' ? 2 : meal === 'Snack' ? 3 : 1), profile, map, summary.target * weight);
     }
     if (Object.values(meals).some(meal => !meal)) return null;
-    const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+    const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0, water: 0 };
     for (const meal of Object.values(meals)) for (const key of Object.keys(totals)) totals[key] += meal.totals[key];
     return { name, meals, totals };
   });
