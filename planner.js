@@ -1,0 +1,213 @@
+import { estimate, generatePlan } from './planner-engine.mjs';
+
+const form = document.querySelector('#profile-form');
+const panels = [...document.querySelectorAll('.step-panel')];
+const steps = [...document.querySelectorAll('#step-list li')];
+const error = document.querySelector('#form-error');
+const next = document.querySelector('#next-step');
+const previous = document.querySelector('#previous-step');
+const generate = document.querySelector('#generate-plan');
+const output = document.querySelector('#plan-output');
+const restore = document.querySelector('#restore-plan');
+let currentStep = 0;
+let foods = null;
+let current = null;
+let dayIndex = 0;
+
+fetch('foods.json').then(response => {
+  if (!response.ok) throw new Error('Food data is unavailable.');
+  return response.json();
+}).then(data => { foods = data; }).catch(() => {
+  showError('Food data could not load. Start this page using a local server and refresh.');
+});
+
+try { restore.hidden = !localStorage.getItem('nutrihealth-saved-plan-v1'); } catch { restore.hidden = true; }
+
+function showError(message) { error.textContent = message; error.hidden = false; }
+function clearError() { error.textContent = ''; error.hidden = true; }
+function profileFromForm() {
+  const data = new FormData(form);
+  const conditions = data.getAll('condition');
+  const allergies = data.getAll('allergy');
+  if (conditions.includes('celiac') && !allergies.includes('gluten')) allergies.push('gluten');
+  return {
+    age: data.get('age'), sex: data.get('sex'), height: data.get('height'), weight: data.get('weight'),
+    activity: data.get('activity'), goal: data.get('goal'), diet: data.get('diet'), conditions, allergies
+  };
+}
+
+function showStep(index) {
+  currentStep = index;
+  panels.forEach((panel, i) => { panel.hidden = i !== index; });
+  steps.forEach((step, i) => { step.classList.toggle('current', i === index); step.classList.toggle('done', i < index); });
+  previous.hidden = index === 0;
+  next.hidden = index === panels.length - 1;
+  generate.hidden = index !== panels.length - 1;
+  clearError();
+}
+
+function checkBaseline() {
+  const fields = [...panels[0].querySelectorAll('input,select')];
+  const invalid = fields.find(field => !field.checkValidity());
+  if (invalid) {
+    showError('Complete your age, sex, height, weight, and activity level within the shown ranges.');
+    invalid.focus();
+    return false;
+  }
+  return true;
+}
+
+function textPair(label, value) {
+  const dt = document.createElement('dt'); dt.textContent = label;
+  const dd = document.createElement('dd'); dd.textContent = value;
+  return [dt, dd];
+}
+
+function review() {
+  const profile = profileFromForm();
+  const summary = estimate(profile);
+  const names = { sedentary: 'Sedentary', light: 'Lightly active', moderate: 'Moderately active', very: 'Very active', extra: 'Extra active', lose: 'Decrease weight', maintain: 'Maintain weight', gain: 'Increase weight' };
+  const rows = [
+    ['Age', `${profile.age} years`], ['Sex for estimate', profile.sex || '—'],
+    ['Height / weight', `${profile.height} cm / ${profile.weight} kg`], ['Activity', names[profile.activity] || '—'],
+    ['Goal', names[profile.goal] || '—'], ['Diet', profile.diet],
+    ['Conditions', profile.conditions.length ? profile.conditions.join(', ') : 'None selected'],
+    ['Allergies', profile.allergies.length ? profile.allergies.join(', ') : 'None selected']
+  ];
+  document.querySelector('#profile-review').replaceChildren(...rows.flatMap(([key, value]) => textPair(key, value)));
+  const preview = document.querySelector('#estimate-preview');
+  preview.textContent = summary.errors.length ? summary.errors.join(' ') : summary.blocked
+    ? 'This profile needs an individualized professional plan. An automated chart will not be generated.'
+    : `Estimated maintenance: ${summary.maintenance} kcal/day · Sample goal: ${summary.target} kcal/day. These are rough estimates.`;
+}
+
+next.addEventListener('click', () => {
+  if (currentStep === 0 && !checkBaseline()) return;
+  if (currentStep === 2 && !form.elements.diet.value) return showError('Choose a diet preference.');
+  if (currentStep === 2) review();
+  showStep(currentStep + 1);
+});
+previous.addEventListener('click', () => showStep(currentStep - 1));
+
+function stat(label, value) {
+  const box = document.createElement('div');
+  const strong = document.createElement('strong'); strong.textContent = value;
+  const caption = document.createElement('span'); caption.textContent = label;
+  box.append(strong, caption);
+  return box;
+}
+
+function renderDay(index) {
+  dayIndex = index;
+  const day = current.result.days[index];
+  const tabs = document.querySelector('#day-tabs');
+  tabs.replaceChildren(...current.result.days.map((entry, i) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.role = 'tab'; button.textContent = entry.name.slice(0, 3);
+    button.setAttribute('aria-selected', String(i === index));
+    button.addEventListener('click', () => renderDay(i));
+    return button;
+  }));
+  const detail = document.querySelector('#day-detail');
+  detail.replaceChildren();
+  const heading = document.createElement('div'); heading.className = 'day-summary';
+  const title = document.createElement('h4'); title.textContent = day.name;
+  const totals = document.createElement('span'); totals.textContent = `${day.totals.calories} kcal · ${day.totals.protein}g protein · ${day.totals.carbs}g carbs · ${day.totals.fat}g fat`;
+  heading.append(title, totals); detail.append(heading);
+  const list = document.createElement('div'); list.className = 'meal-list';
+  for (const [name, meal] of Object.entries(day.meals)) {
+    const card = document.createElement('article'); card.className = 'meal-card';
+    const head = document.createElement('div'); head.className = 'meal-head';
+    const mealName = document.createElement('h5'); mealName.textContent = name;
+    const kcal = document.createElement('strong'); kcal.textContent = `${meal.totals.calories} kcal`;
+    head.append(mealName, kcal);
+    const contents = document.createElement('p'); contents.textContent = meal.items.join(' + ');
+    const portions = document.createElement('small'); portions.textContent = `Approx. ${meal.servings}× each listed serving · P ${meal.totals.protein}g · C ${meal.totals.carbs}g · F ${meal.totals.fat}g`;
+    card.append(head, contents, portions); list.append(card);
+  }
+  detail.append(list);
+}
+
+function renderPlan() {
+  const { profile, result } = current;
+  const { summary, days } = result;
+  output.hidden = false;
+  document.querySelector('#plan-subtitle').textContent = days.length
+    ? `Goal: ${profile.goal} · ${profile.diet} · approximate dataset servings`
+    : 'A sample chart cannot be generated for this profile.';
+  document.querySelector('#plan-stats').replaceChildren(
+    stat('Estimated BMI', summary.bmi ?? '—'),
+    stat('Estimated resting energy', summary.bmr ? `${summary.bmr} kcal` : '—'),
+    stat('Estimated maintenance', summary.maintenance ? `${summary.maintenance} kcal` : '—'),
+    stat('Sample daily goal', summary.target ? `${summary.target} kcal` : '—')
+  );
+  const notes = document.querySelector('#plan-notes');
+  notes.replaceChildren(...summary.notes.map(message => {
+    const p = document.createElement('p'); p.textContent = message; return p;
+  }));
+  document.querySelector('#day-tabs').hidden = days.length === 0;
+  document.querySelector('#day-detail').hidden = days.length === 0;
+  document.querySelector('#print-plan').disabled = days.length === 0;
+  if (days.length) {
+    renderDay(Math.min(dayIndex, days.length - 1));
+    renderPrintChart(days);
+  }
+  else { document.querySelector('#day-tabs').replaceChildren(); document.querySelector('#day-detail').replaceChildren(); }
+  output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderPrintChart(days) {
+  const container = document.querySelector('#print-chart');
+  container.replaceChildren(...days.map(day => {
+    const section = document.createElement('section'); section.className = 'print-day';
+    const heading = document.createElement('h4'); heading.textContent = `${day.name} — ${day.totals.calories} kcal`;
+    const table = document.createElement('table');
+    const header = document.createElement('tr');
+    for (const label of ['Meal', 'Foods', 'Serving multiplier', 'Calories']) {
+      const th = document.createElement('th'); th.textContent = label; header.append(th);
+    }
+    table.append(header);
+    for (const [name, meal] of Object.entries(day.meals)) {
+      const row = document.createElement('tr');
+      for (const value of [name, meal.items.join(' + '), `${meal.servings}×`, `${meal.totals.calories} kcal`]) {
+        const td = document.createElement('td'); td.textContent = value; row.append(td);
+      }
+      table.append(row);
+    }
+    section.append(heading, table); return section;
+  }));
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault(); clearError();
+  if (!checkBaseline()) { showStep(0); showError('Check the baseline fields.'); return; }
+  if (!foods) return showError('Food data is still loading. Please try again shortly.');
+  const profile = profileFromForm();
+  const result = generatePlan(profile, foods);
+  if (result.summary.errors.length) return showError(result.summary.errors.join(' '));
+  current = { profile, result }; dayIndex = 0;
+  renderPlan();
+});
+
+document.querySelector('#save-plan').addEventListener('click', event => {
+  if (!current) return;
+  try {
+    localStorage.setItem('nutrihealth-saved-plan-v1', JSON.stringify(current));
+    restore.hidden = false;
+    event.currentTarget.textContent = 'Saved on this device ✓';
+  } catch { alert('This browser could not save the plan locally.'); }
+});
+document.querySelector('#print-plan').addEventListener('click', () => window.print());
+document.querySelector('#download-plan').addEventListener('click', () => {
+  if (!current) return;
+  const blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'nutrihealth-sample-plan.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+restore.addEventListener('click', () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('nutrihealth-saved-plan-v1'));
+    if (!saved?.result?.summary || !saved?.profile) throw new Error('Invalid saved data');
+    current = saved; dayIndex = 0; renderPlan();
+  } catch { showError('The saved plan could not be opened. Generate a new plan.'); }
+});
