@@ -23,6 +23,8 @@ python3 -m http.server 8000
 
 Open <http://localhost:8000/> and select **Build a sample plan**. The webpage runs in a browser; the APK runs on Android. Serving the APK on localhost does not make the Flutter app run in the browser.
 
+On mobile, use the bottom navigation for Planner, Foods, and About. The food explorer can filter by source, meal, category and search text, then sort by name, listed protein or energy. Compare entries only after checking their serving basis in **About these nutrition values**. See [UI_UX_AUDIT.md](UI_UX_AUDIT.md) and [DESIGN_RESEARCH.md](DESIGN_RESEARCH.md) for the redesign rationale and remaining gaps.
+
 ## What the web app does
 
 1. Collects adult age, sex used for the energy estimate, height, weight, and activity level.

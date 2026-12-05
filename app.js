@@ -5,6 +5,7 @@ const grid = document.querySelector('#food-grid');
 const more = document.querySelector('#more');
 const empty = document.querySelector('#empty');
 const clearSimilar = document.querySelector('#clear-similar');
+const sortFoods = document.querySelector('#sort-foods');
 let foods = [];
 let apkFoods = [];
 let model = null;
@@ -94,6 +95,9 @@ function render() {
     filtered = apkFoods.filter(food => food._index !== similarTo._index && food.name !== similarTo.name && model.assignments[food._index] === model.assignments[similarTo._index]);
     filtered.sort((a, b) => distance(normalized(a), reference) - distance(normalized(b), reference));
   }
+  if (!similarTo && sortFoods.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+  if (!similarTo && sortFoods.value === 'protein') filtered.sort((a, b) => (b.protein == null ? -1 : Number(b.protein)) - (a.protein == null ? -1 : Number(a.protein)));
+  if (!similarTo && sortFoods.value === 'calories') filtered.sort((a, b) => (a.calories == null ? Infinity : Number(a.calories)) - (b.calories == null ? Infinity : Number(b.calories)));
   grid.replaceChildren(...filtered.slice(0, visible).map(card));
   document.querySelector('#result-count').textContent = similarTo ? `Nutritionally similar to ${similarTo.name} · exploratory grouping` : `Showing ${filtered.length} foods with listed nutrition`;
   more.hidden = filtered.length <= visible;
@@ -137,9 +141,28 @@ async function load() {
   document.querySelector('#source-note').textContent = `${apkFoods.length} APK entries per listed serving · ${cofidResult.status === 'fulfilled' && Array.isArray(cofidResult.value) ? cofidResult.value.length : 0} UK CoFID records per 100 g (some drinks per 100 ml)${usdaResult.status === 'fulfilled' && Array.isArray(usdaResult.value) ? ` · ${usdaResult.value.length} USDA entries` : ''}. The chart uses APK entries only.`;
   render();
 }
-load().catch(() => { document.querySelector('#result-count').textContent = 'Could not load food data. Serve this folder with a local web server.'; });
+load().catch(() => { document.querySelector('#result-count').textContent = 'Food data could not load'; document.querySelector('#source-note').textContent = 'Start this page with a local web server, then refresh.'; empty.hidden = false; });
 search.addEventListener('input', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
 meal.addEventListener('change', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
 sourceFilter.addEventListener('change', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
 more.addEventListener('click', () => { visible += 12; render(); });
 clearSimilar.addEventListener('click', () => { similarTo = null; clearSimilar.hidden = true; render(); });
+sortFoods.addEventListener('change', () => { visible = 12; render(); });
+document.querySelector('#reset-filters').addEventListener('click', () => {
+  search.value = ''; sourceFilter.value = meal.value = 'all'; sortFoods.value = 'default';
+  categoryFilter = 'all'; similarTo = null; clearSimilar.hidden = true; visible = 12;
+  document.querySelectorAll('.category-pills button').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.category === 'all')));
+  render(); search.focus();
+});
+
+const mobileRoutes = [...document.querySelectorAll('.mobile-nav a')];
+function updateMobileRoute() {
+  const hash = location.hash.slice(1);
+  const route = hash === 'explore' || hash === 'about' ? hash : 'planner';
+  mobileRoutes.forEach(link => {
+    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('hashchange', updateMobileRoute);
+updateMobileRoute();

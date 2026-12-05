@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#101b1b">
   <meta name="description" content="Explore food nutrients and create a sample meal chart for healthy adults. Profiles with medical conditions receive educational information for clinician review.">
   <title>NutriHealth AI — Diet Planner Web App</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="planner.css">
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="apk-theme.css">
-  <link rel="stylesheet" href="ui-refine.css?v=2">
-  <script src="app.js?v=5" defer></script>
+  <link rel="stylesheet" href="ui-refine.css?v=4">
+  <script src="app.js?v=7" defer></script>
   <script type="module" src="planner.js?v=5"></script>
   <script type="module" src="dashboard.js?v=5"></script>
 </head>
@@ -73,17 +73,18 @@
       <div class="saved-controls"><button type="button" class="restore-plan" id="restore-plan" hidden>Open saved plan from this browser →</button><button type="button" class="restore-plan clear-saved" id="clear-saved" hidden>Delete saved plan</button><span id="saved-status" role="status" aria-live="polite"></span></div>
     </section>
 
-    <section id="explore" class="explore wrap">
-      <div class="section-heading"><div><p class="eyebrow">EXPLORE THE DATA</p><h2>Find what fuels you.</h2><p>Search foods and compare their listed nutrition per dataset serving.</p></div><span class="section-symbol" aria-hidden="true">✳</span></div>
+    <section id="explore" class="explore wrap" aria-labelledby="explore-heading">
+      <div class="section-heading"><div><p class="eyebrow">EXPLORE THE DATA</p><h2 id="explore-heading">Find what fuels you.</h2><p>Search foods and compare their listed nutrition per dataset serving.</p></div><span class="section-symbol" aria-hidden="true">✳</span></div>
       <div class="controls"><label class="search"><span aria-hidden="true">⌕</span><span class="sr-only">Search foods</span><input id="search" type="search" placeholder="Search foods with nutrition..." autocomplete="off"></label><label class="select-label"><span class="sr-only">Filter by source</span><select id="source"><option value="all">All sources</option><option value="apk">APK foods</option><option value="UK CoFID 2021">UK CoFID</option></select></label><label class="select-label"><span class="sr-only">Filter by meal</span><select id="meal"><option value="all">All meals</option></select></label></div>
-      <div class="category-pills" role="group" aria-label="Food categories"><button type="button" data-category="all" aria-pressed="true">✓ &nbsp; All</button><button type="button" data-category="indian" aria-pressed="false">Indian</button><button type="button" data-category="protein" aria-pressed="false">Protein</button><button type="button" data-category="dairy" aria-pressed="false">Dairy</button><button type="button" data-category="fruit" aria-pressed="false">Fruit</button><button type="button" data-category="grain" aria-pressed="false">Grain</button></div><div class="results-header"><span id="result-count" aria-live="polite">Loading foods…</span><button id="clear-similar" type="button" class="small-button" hidden>Show all foods</button></div><p id="source-note" class="source-note">Loading data sources…</p>
+      <div class="category-pills" role="group" aria-label="Food categories"><button type="button" data-category="all" aria-pressed="true">✓ &nbsp; All</button><button type="button" data-category="indian" aria-pressed="false">Indian</button><button type="button" data-category="protein" aria-pressed="false">Protein</button><button type="button" data-category="dairy" aria-pressed="false">Dairy</button><button type="button" data-category="fruit" aria-pressed="false">Fruit</button><button type="button" data-category="grain" aria-pressed="false">Grain</button></div><div class="results-header"><span id="result-count" role="status" aria-live="polite">Loading foods…</span><div class="result-tools"><label class="sort-label">Sort <select id="sort-foods"><option value="default">Suggested order</option><option value="name">Name A–Z</option><option value="protein">Protein: high to low</option><option value="calories">Energy: low to high</option></select></label><button id="clear-similar" type="button" class="small-button" hidden>Show all foods</button></div></div><details class="dataset-info"><summary>About these nutrition values</summary><p id="source-note" class="source-note">Loading data sources…</p><p>Compare values within the same serving basis. Missing nutrients are shown as —, which does not mean zero. Similarity groups are exploratory.</p></details>
       <div id="food-grid" class="food-grid"></div>
-      <div id="empty" class="empty" hidden>No foods match your search. Try a different word or meal.</div>
+      <div id="empty" class="empty" hidden><strong>No matching foods</strong><span>Try a different name, category, meal, or data source.</span><button id="reset-filters" class="small-button" type="button">Clear filters</button></div>
       <div class="pagination"><button id="more" class="button secondary" type="button" hidden>Show more foods ↓</button></div>
     </section>
 
     <section id="about" class="about wrap"><div class="about-text"><p class="eyebrow">ABOUT THE PROJECT</p><h2>A closer look at<br>NutriHealth AI.</h2><p>The supplied Android package is a Flutter app featuring nutrition information and diet planning screens. This browser app is a separate rule-based companion built from its bundled food dataset; the original Flutter source files were not available.</p><a class="text-link" href="https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/download/v1.0.0-apk/base.apk">Download Android APK <span aria-hidden="true">↗</span></a></div><div class="about-card"><span class="about-card-icon">✳</span><p>Choose with context.</p><span>Calories, protein, carbohydrates, fat, and fiber together tell a fuller story than a single number.</span><div class="card-footer">NUTRIHEALTH AI <span>↗</span></div></div></section>
   </main>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><a href="#planner" data-route="planner"><span aria-hidden="true">✚</span><strong>Planner</strong></a><a href="#explore" data-route="explore"><span aria-hidden="true">⌕</span><strong>Foods</strong></a><a href="#about" data-route="about"><span aria-hidden="true">ⓘ</span><strong>About</strong></a></nav>
   <footer class="footer wrap"><span class="brand"><span class="brand-icon">✳</span> NutriHealth <b>AI</b></span><p>APK values are unverified. UK CoFID 2021 values are reproduced from <a href="https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid">UK government data</a> under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. For medical nutrition needs, consult a qualified professional.</p><span>© 2026 NutriHealth AI</span></footer>
 </body>
 </html>
