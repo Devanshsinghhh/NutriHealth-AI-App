@@ -1,4 +1,4 @@
-import { estimate, generatePlan } from './planner-engine.mjs';
+import { estimate, generatePlan } from './planner-engine.mjs?v=3';
 
 const form = document.querySelector('#profile-form');
 const panels = [...document.querySelectorAll('.step-panel')];
@@ -39,10 +39,11 @@ function profileFromForm() {
 function showStep(index) {
   currentStep = index;
   panels.forEach((panel, i) => { panel.hidden = i !== index; });
-  steps.forEach((step, i) => { step.classList.toggle('current', i === index); step.classList.toggle('done', i < index); });
+  steps.forEach((step, i) => { step.classList.toggle('current', i === index); step.classList.toggle('done', i < index); if (i === index) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current'); });
   previous.hidden = index === 0;
   next.hidden = index === panels.length - 1;
   generate.hidden = index !== panels.length - 1;
+  if (index === panels.length - 1) generate.textContent = profileFromForm().conditions.length ? 'Open educational overview' : 'Generate sample chart';
   clearError();
 }
 
@@ -78,7 +79,7 @@ function review() {
   const preview = document.querySelector('#estimate-preview');
   preview.replaceChildren();
   if (summary.errors.length || summary.blocked) {
-    preview.textContent = summary.errors.length ? summary.errors.join(' ') : 'This profile needs an individualized professional plan. An automated chart will not be generated.';
+    preview.textContent = summary.errors.length ? summary.errors.join(' ') : 'Clinician review required. You can continue to the educational overview, but no automated diet chart or clinical target will be generated.';
     return;
   }
   const grid = document.createElement('div'); grid.className = 'estimate-grid';
@@ -156,14 +157,11 @@ function renderPlan() {
   output.hidden = false;
   const goalName = { lose: 'Decrease Weight', maintain: 'Maintain Weight', gain: 'Increase Weight' };
   document.querySelector('#plan-subtitle').textContent = days.length
-    ? `${profile.conditions.length ? 'Conditions selected' : 'Healthy / General'} • ${goalName[profile.goal]} · approximate servings`
-    : 'A sample chart cannot be generated for this profile.';
-  document.querySelector('#plan-stats').replaceChildren(
-    stat('Estimated BMI', summary.bmi ?? '—'),
-    stat('Estimated resting energy', summary.bmr ? `${summary.bmr} kcal` : '—'),
-    stat('Estimated maintenance', summary.maintenance ? `${summary.maintenance} kcal` : '—'),
-    stat('Sample daily goal', summary.target ? `${summary.target} kcal` : '—')
-  );
+    ? `Healthy / General • ${goalName[profile.goal]} · approximate servings`
+    : 'Educational overview · clinician review required';
+  document.querySelector('#plan-stats').replaceChildren(...(summary.blocked
+    ? [stat('Plan status', 'Clinician review'), stat('Food guidance', 'Educational only')]
+    : [stat('Estimated BMI', summary.bmi ?? '—'), stat('Estimated resting energy', summary.bmr ? `${summary.bmr} kcal` : '—'), stat('Estimated maintenance', summary.maintenance ? `${summary.maintenance} kcal` : '—'), stat('Sample daily goal', summary.target ? `${summary.target} kcal` : '—')]));
   const notes = document.querySelector('#plan-notes');
   notes.replaceChildren(...summary.notes.map(message => {
     const p = document.createElement('p'); p.textContent = message; return p;
@@ -171,11 +169,12 @@ function renderPlan() {
   document.querySelector('#day-tabs').hidden = days.length === 0;
   document.querySelector('#day-detail').hidden = days.length === 0;
   document.querySelector('#print-plan').disabled = days.length === 0;
+  document.querySelector('#regenerate-plan').disabled = days.length === 0;
   if (days.length) {
     renderDay(Math.min(dayIndex, days.length - 1));
     renderPrintChart(days);
   }
-  else { document.querySelector('#day-tabs').replaceChildren(); document.querySelector('#day-detail').replaceChildren(); }
+  else { document.querySelector('#day-tabs').replaceChildren(); document.querySelector('#day-detail').replaceChildren(); document.querySelector('#print-chart').replaceChildren(); }
   output.scrollIntoView({ behavior: 'smooth', block: 'start' });
   document.dispatchEvent(new CustomEvent('nutrihealth:plan', { detail: current }));
 }
@@ -241,6 +240,10 @@ restore.addEventListener('click', () => {
   try {
     const saved = JSON.parse(localStorage.getItem('nutrihealth-saved-plan-v1'));
     if (!saved?.result?.summary || !saved?.profile) throw new Error('Invalid saved data');
-    current = saved; dayIndex = 0; renderPlan();
+    if (!foods) return showError('Food data is still loading. Please try again shortly.');
+    // Rebuild from the current rules; an older saved chart must not bypass condition restrictions.
+    current = { profile: saved.profile, result: generatePlan(saved.profile, foods) };
+    if (current.result.summary.errors.length) throw new Error('Invalid saved profile');
+    dayIndex = 0; renderPlan();
   } catch { showError('The saved plan could not be opened. Generate a new plan.'); }
 });

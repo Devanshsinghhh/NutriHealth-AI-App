@@ -81,10 +81,10 @@ export function estimate(profile) {
   const floor = profile.sex === 'female' ? 1200 : 1500;
   const target = Math.max(floor, Math.round((maintenance * (1 + adjustment)) / 10) * 10);
   const conditions = Array.isArray(profile.conditions) ? profile.conditions : [];
-  const blocked = conditions.includes('kidney') || conditions.includes('pregnant');
-  const notes = ['Energy and portions are rough estimates. The food dataset is not a verified nutrient database.', INGREDIENTS_UNVERIFIED];
-  if (conditions.some(x => x !== 'none')) notes.unshift('A health condition was selected. This sample is not a treatment diet; review any plan with your clinician or registered dietitian.');
-  if (blocked) notes.unshift('An automated diet chart is unavailable for kidney disease or pregnancy/breastfeeding because nutrition needs require individual assessment.');
+  const blocked = conditions.some(x => x !== 'none');
+  const notes = blocked
+    ? ['A health condition was selected. This app shows educational nutrition information, but does not generate a diet chart for this profile. A qualified clinician or registered dietitian should review individual needs first.']
+    : ['Energy and portions are rough estimates. The APK food dataset has not been independently validated.', INGREDIENTS_UNVERIFIED];
   if (target === floor && maintenance * (1 + adjustment) < floor) notes.push('The estimate reached a conservative calorie floor. Discuss your energy needs with a professional.');
   return { errors: [], bmi: Math.round(bmi * 10) / 10, bmr: Math.round(bmr), maintenance: Math.round(maintenance), target, blocked, notes };
 }

@@ -39,13 +39,24 @@ function overview({ profile, result }) {
     ['Activity', names[profile.activity] || '—'], ['Weight goal', names[profile.goal] || '—'],
     ['Food preference', profile.diet], ['Health flags', profile.conditions.length ? profile.conditions.join(', ') : 'None selected'],
     ['Named exclusions', profile.allergies.length ? profile.allergies.join(', ') : 'None selected'],
-    ['Estimated energy', `${result.summary.maintenance} kcal/day maintenance`]
+    ['Estimated energy', result.summary.blocked ? 'Clinical review required' : `${result.summary.maintenance} kcal/day maintenance`]
   ]) {
     const card = element('div', undefined, 'overview-item');
     card.append(element('span', label), element('strong', value)); details.append(card);
   }
-  const note = element('p', 'Review ingredient labels and preparation details. The generated chart is a sample, and conditions require individual professional advice.', 'overview-footer');
+  const note = element('p', result.summary.blocked ? 'Educational information only. Your selected condition may change energy, nutrient, or food needs. Ask your clinician or registered dietitian to review your individual situation before using a meal plan.' : 'Review ingredient labels and preparation details. The generated chart is an approximate sample.', 'overview-footer');
   target.replaceChildren(hero, details, note);
+  if (result.summary.blocked) {
+    const resources = element('div', undefined, 'clinical-resources');
+    resources.append(element('h5', 'Learn more from clinical sources'));
+    const links = [['NIDDK: healthy eating and weight management', 'https://www.niddk.nih.gov/health-information/weight-management/healthy-eating-physical-activity-for-life']];
+    if (profile.conditions.includes('kidney')) links.push(['NIDDK: kidney disease and nutrition', 'https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/healthy-eating-adults-chronic-kidney-disease']);
+    if (profile.conditions.includes('diabetes')) links.push(['American Diabetes Association: meal planning', 'https://diabetes.org/food-nutrition/meal-planning']);
+    for (const [label, url] of links) {
+      const link = element('a', `${label} ↗`); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; resources.append(link);
+    }
+    target.append(resources);
+  }
 }
 
 function metric(label, actual, target, suffix, color) {
@@ -107,9 +118,9 @@ function answer(question) {
   const q = question.toLocaleLowerCase();
   const { profile, result } = current;
   if (/allerg|intoleran|ingredient|safe food/.test(q)) return `You selected ${profile.allergies.length ? profile.allergies.join(', ') : 'no named allergies'}. The planner filters some food names, but the dataset has no full ingredients or cross-contact details. Check each product label and preparation; this chart cannot verify safety.`;
-  if (/disease|condition|diabet|kidney|heart|blood pressure|clinical|treat|pregnan/.test(q)) return `Selected conditions: ${profile.conditions.length ? profile.conditions.join(', ') : 'none'}. This app does not prescribe disease-specific nutrition. Kidney disease or pregnancy/breastfeeding needs an individualized plan; discuss other conditions with your clinician or dietitian too.`;
+  if (/disease|condition|diabet|kidney|heart|blood pressure|clinical|treat|pregnan/.test(q)) return `Selected conditions: ${profile.conditions.length ? profile.conditions.join(', ') : 'none'}. For any selected condition, this app gives educational information and withholds automated charts. Ask a qualified clinician or registered dietitian to review individual nutrition needs.`;
   if (/macro|protein|carb|fat|fiber/.test(q)) return result.days.length ? `The sample chart averages ${average(result.days, 'protein')} g protein, ${average(result.days, 'carbs')} g carbohydrate, ${average(result.days, 'fat')} g fat, and ${average(result.days, 'fiber')} g fiber daily. These are sums of the APK dataset values, not a verified analysis of your prepared meals.` : 'A chart is unavailable for this profile, so there are no meal macro totals to summarize.';
-  if (/calor|energy|bmr|tdee|target|maintain|weight/.test(q)) return `Resting energy is estimated at ${result.summary.bmr} kcal/day. The activity-adjusted maintenance estimate is ${result.summary.maintenance} kcal/day, and the sample goal is ${result.summary.target} kcal/day. The calculation is approximate; it is not a clinical target.`;
+  if (/calor|energy|bmr|tdee|target|maintain|weight/.test(q)) return result.summary.blocked ? 'A general equation can estimate energy use, but this site does not set a calorie or nutrient target when a health condition is selected. Review your needs with a qualified clinician or registered dietitian.' : `Resting energy is estimated at ${result.summary.bmr} kcal/day. The activity-adjusted maintenance estimate is ${result.summary.maintenance} kcal/day, and the sample goal is ${result.summary.target} kcal/day. The calculation is approximate; it is not a clinical target.`;
   if (/plan|chart|meal|day|food/.test(q)) return result.days.length ? `Open the 7-day chart tab to inspect each meal. Each listed food uses an approximate serving multiplier, and the daily total can differ from the sample goal. Use the Food explorer below to inspect the source entries.` : 'No automated chart was generated for this profile. Review the notice above and ask a qualified professional for an individualized plan.';
   return 'I can explain your energy estimate, the chart and macros, allergy limitations, and why some health conditions need professional review. Choose a topic above or ask a question about one of those areas.';
 }
@@ -138,5 +149,5 @@ document.addEventListener('nutrihealth:plan', event => {
   for (const button of tabs) if (button.dataset.view === 'chart' || button.dataset.view === 'analytics') button.disabled = blocked;
   selectView(blocked ? 'overview' : activeView);
   document.querySelector('#guide-messages').replaceChildren();
-  addMessage('Your plan is ready. Choose a suggested topic or ask how these estimates were made.', 'guide');
+  addMessage(blocked ? 'This overview is educational. A clinician or registered dietitian should review your condition before you use a diet plan.' : 'Your sample chart is ready. Choose a suggested topic or ask how the estimates were made.', 'guide');
 });

@@ -1,5 +1,6 @@
 const search = document.querySelector('#search');
 const meal = document.querySelector('#meal');
+const sourceFilter = document.querySelector('#source');
 const grid = document.querySelector('#food-grid');
 const more = document.querySelector('#more');
 const empty = document.querySelector('#empty');
@@ -33,10 +34,10 @@ function card(food) {
   const top = document.createElement('div'); top.className = 'food-card-top';
   const info = document.createElement('div');
   const category = document.createElement('span'); category.className = 'food-category';
-  category.textContent = `${food.category}${food.serving ? ' • per 100 g' : ` • ${food.meal || 'listed serving'}`}`;
+  category.textContent = `${food.category}${food.serving ? ` • per ${food.serving}` : ` • ${food.meal || 'listed serving'}`}`;
   const title = document.createElement('h3'); title.textContent = food.name; info.append(title, category);
   const badge = document.createElement('div'); badge.className = 'kcal';
-  const source = document.createElement('strong'); source.textContent = food.source ? 'USDA' : 'APK data'; badge.append(source);
+  const source = document.createElement('strong'); source.textContent = food.source === 'UK CoFID 2021' ? 'UK CoFID' : food.source ? 'USDA' : 'APK data'; badge.append(source);
   top.append(info, badge);
   const macros = document.createElement('div'); macros.className = 'food-macros';
   for (const [label, key] of [['Cal', 'calories'], ['P', 'protein'], ['C', 'carbs'], ['F', 'fat'], ['Fiber', 'fiber'], ['Sugar', 'sugar'], ['Na', 'sodium']]) {
@@ -47,6 +48,27 @@ function card(food) {
     group.append(caption, amount); macros.append(group);
   }
   article.append(top, macros);
+  const extra = food.source === 'UK CoFID 2021'
+    ? [['Iron', 'iron', 'mg'], ['Calcium', 'calcium', 'mg'], ['Potassium', 'potassium', 'mg'], ['Vitamin D', 'vitamin_d_ug', 'µg'], ['Vitamin B12', 'vitamin_b12_ug', 'µg'], ['Vitamin C', 'vitamin_c_mg', 'mg'], ['Folate', 'folate_ug', 'µg']]
+    : food.source ? [] : [['Cholesterol', 'cholesterol', 'mg'], ['Suggested water', 'water', 'ml']];
+  if (extra.length) {
+    const details = document.createElement('details'); details.className = 'food-details';
+    const summary = document.createElement('summary'); summary.textContent = 'More nutrients & source'; details.append(summary);
+    const list = document.createElement('dl');
+    for (const [label, key, unit] of extra) {
+      const dt = document.createElement('dt'); dt.textContent = label;
+      const dd = document.createElement('dd'); dd.textContent = `${format(food[key])}${food[key] == null ? '' : ` ${unit}`}`;
+      list.append(dt, dd);
+    }
+    details.append(list);
+    if (food.sourceUrl) {
+      const link = document.createElement('a'); link.href = food.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = `${food.source} · food code ${food.sourceId}`; details.append(link);
+    } else {
+      const caption = document.createElement('small'); caption.textContent = 'Source: APK bundled CSV, per listed serving'; details.append(caption);
+    }
+    article.append(details);
+  }
   if (model && food._index !== undefined) {
     const button = document.createElement('button'); button.className = 'similar-button'; button.type = 'button';
     button.textContent = 'Find similar nutrition →';
@@ -61,7 +83,7 @@ function card(food) {
 }
 function render() {
   const query = search.value.trim().toLocaleLowerCase();
-  let filtered = foods.filter(food => (meal.value === 'all' || food.meal === meal.value) && (categoryFilter === 'all' || `${food.name} ${food.category}`.toLowerCase().includes(categoryFilter)) && `${food.name} ${food.category}`.toLocaleLowerCase().includes(query));
+  let filtered = foods.filter(food => (sourceFilter.value === 'all' || (sourceFilter.value === 'apk' ? !food.source : food.source === sourceFilter.value)) && (meal.value === 'all' || food.meal === meal.value) && (categoryFilter === 'all' || `${food.name} ${food.category}`.toLowerCase().includes(categoryFilter)) && `${food.name} ${food.category}`.toLocaleLowerCase().includes(query));
   if (similarTo && model) {
     const reference = normalized(similarTo);
     filtered = apkFoods.filter(food => food._index !== similarTo._index && food.name !== similarTo.name && model.assignments[food._index] === model.assignments[similarTo._index]);
@@ -81,9 +103,23 @@ async function load() {
   for (const name of [...new Set(foods.map(food => food.meal).filter(Boolean))].sort()) {
     const option = document.createElement('option'); option.value = name; option.textContent = name; meal.append(option);
   }
-  const [modelResult, usdaResult] = await Promise.allSettled([
+  const [modelResult, usdaResult, cofidResult] = await Promise.allSettled([
     fetch('food-model.json').then(r => r.ok ? r.json() : null),
-    fetch('foods-usda.json').then(r => r.ok ? r.json() : null)
+    fetch('foods-usda.json').then(r => r.ok ? r.json() : null),
+    fetch('foods-cofid-manifest.json').then(async r => {
+      if (!r.ok) return null;
+      const manifest = await r.json();
+      if (!Array.isArray(manifest.files) || manifest.files.length > 20) throw new Error('Invalid dataset manifest');
+      const chunks = await Promise.all(manifest.files.map(async filename => {
+        if (!/^foods-cofid-\d+\.json$/.test(filename)) throw new Error('Invalid dataset path');
+        const response = await fetch(filename);
+        if (!response.ok) throw new Error('Missing dataset chunk');
+        return response.json();
+      }));
+      const records = chunks.flat();
+      if (records.length !== manifest.records) throw new Error('Incomplete dataset');
+      return records;
+    })
   ]);
   if (modelResult.status === 'fulfilled' && modelResult.value?.rows === apkFoods.length && modelResult.value.assignments?.length === apkFoods.length && crypto.subtle) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sourceText));
@@ -91,12 +127,14 @@ async function load() {
     if (hash === modelResult.value.datasetSha256) model = modelResult.value;
   }
   if (usdaResult.status === 'fulfilled' && Array.isArray(usdaResult.value)) foods.push(...usdaResult.value);
+  if (cofidResult.status === 'fulfilled' && Array.isArray(cofidResult.value)) foods.push(...cofidResult.value);
   document.querySelector('#food-count').textContent = foods.length;
-  document.querySelector('#source-note').textContent = foods.length > apkFoods.length ? `${apkFoods.length} APK serving entries + ${foods.length - apkFoods.length} USDA Foundation entries per 100 g. The planner uses APK entries.` : `${apkFoods.length} APK entries per listed serving. Nutritional similarity is an exploratory grouping, not a health score.`;
+  document.querySelector('#source-note').textContent = `${apkFoods.length} APK entries per listed serving · ${cofidResult.status === 'fulfilled' && Array.isArray(cofidResult.value) ? cofidResult.value.length : 0} UK CoFID records per 100 g (some drinks per 100 ml)${usdaResult.status === 'fulfilled' && Array.isArray(usdaResult.value) ? ` · ${usdaResult.value.length} USDA entries` : ''}. The chart uses APK entries only.`;
   render();
 }
 load().catch(() => { document.querySelector('#result-count').textContent = 'Could not load food data. Serve this folder with a local web server.'; });
 search.addEventListener('input', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
 meal.addEventListener('change', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
+sourceFilter.addEventListener('change', () => { similarTo = null; clearSimilar.hidden = true; visible = 12; render(); });
 more.addEventListener('click', () => { visible += 12; render(); });
 clearSimilar.addEventListener('click', () => { similarTo = null; clearSimilar.hidden = true; render(); });

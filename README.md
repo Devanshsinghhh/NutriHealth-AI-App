@@ -10,6 +10,7 @@ This repository contains the **compiled Android APK** supplied for the project a
 - `scripts/extract_apk_foods.py` — reproducible extractor for `foods.json`: `python3 scripts/extract_apk_foods.py base.apk foods.json`.
 - `food-model.json` and `scripts/train_food_similarity.py` — deterministic nutrient-profile clustering trained on the 676 APK food rows. The explorer offers **Find similar nutrition** using learned groups.
 - `scripts/import_foundation.py` — importer for a user-supplied USDA Foundation Foods JSON ZIP; its per-100-g records remain separate from APK per-serving foods.
+- `scripts/import_cofid.py`, `foods-cofid-manifest.json`, and `foods-cofid-1.json` through `foods-cofid-9.json` — 2,635 UK CoFID 2021 reference foods with minerals and vitamins, imported from the official government workbook. Values are per 100 g, with alcoholic beverages per 100 ml. They appear in the explorer only, not the sample chart.
 
 ## Run the web companion locally
 
@@ -26,7 +27,7 @@ Open <http://localhost:8000/> and select **Build a sample plan**. The webpage ru
 1. Collects adult age, sex used for the energy estimate, height, weight, and activity level.
 2. Collects a weight goal and health conditions.
 3. Collects a diet preference and named allergies/intolerances.
-4. Reviews the profile and generates an approximate seven-day chart with four meal slots and dataset nutrition totals. The dashboard shows a profile overview, average nutrition values, a day-by-day chart, and an option to rotate the sample meal selection.
+4. Reviews the profile. For healthy adult profiles, it generates an approximate seven-day chart with four meal slots and APK nutrition totals. For a selected health condition, it displays an educational overview and requires individual clinician or dietitian review; no automated chart is generated.
 
 The planner uses the Mifflin–St Jeor resting-energy equation and rough activity multipliers. It adjusts the estimated maintenance energy by 10% for weight loss or gain, subject to a conservative minimum. It selects from named meal combinations in the APK's food dataset and scales listed servings; it does not make an AI model call. The day total may differ from the estimated target.
 
@@ -42,6 +43,12 @@ python3 scripts/train_food_similarity.py foods.json food-model.json
 
 The model uses deterministic 12-cluster k-means on protein, carbs, fat, fiber, sugar, and sodium per 100 kcal. The explorer checks the dataset SHA-256 before enabling the model. This unsupervised grouping supports food discovery; it was not trained on dietitian-reviewed plans or clinical outcomes and does not prescribe meals.
 
+The explorer also loads 2,635 records extracted from the UK government's [Composition of Foods Integrated Dataset (CoFID) 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid). The official XLSX had SHA-256 `436e9445ef2adb2a75f3d7edd51302de3adad25385f9795fc94ba58bd030e97d`. The importer joins proximates, inorganic nutrients and vitamins by food code, retaining null for unavailable or trace values. It exposes 17 nutrients plus the source identifier; see `foods-cofid-manifest.json`. UK preparation and composition may differ from Indian food. These derivative data contain public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). To regenerate from the official workbook:
+
+```bash
+python3 scripts/import_cofid.py /path/to/CoFID_2021.xlsx foods-cofid
+```
+
 When a USDA Foundation Foods JSON ZIP is supplied, import it with:
 
 ```bash
@@ -54,7 +61,7 @@ The explorer will load `foods-usda.json` on refresh. USDA nutrients are per 100 
 
 - The APK CSV's six malformed rows were repaired and checked for the expected column count. Its nutrient values were not checked against a validated nutrition database. In particular, the water-intake column is a suggested amount alongside foods, not measured water contained in the food.
 - The CSV does not supply full ingredients, cross-contact details, preparation methods, or reliable information for all medical restrictions. Name-based allergy exclusions cannot guarantee a food is safe.
-- A selected health condition is flagged for clinician/dietitian review. The planner does not implement disease-specific medical nutrition therapy. It does not generate an automated chart for kidney disease or pregnancy/breastfeeding.
+- Any selected health condition requires clinician/dietitian review. The app shows educational links but withholds automated charts, analytics and sample targets for that profile. An older locally saved chart is re-evaluated with the current rule when opened.
 - The estimate is for adults. It is not a diagnosis or prescription. If the profile is outside the supported range, or weight loss is requested below an estimated BMI of 18.5, the chart is unavailable.
 - Nutritional similarity is not a quality score, allergy check, or clinically trained diet-plan model.
 
@@ -64,4 +71,4 @@ Background sources: [Mifflin et al. (1990)](https://pubmed.ncbi.nlm.nih.gov/2305
 
 Download `base.apk` from the [release](https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/tag/v1.0.0-apk) or the web companion and install it on a compatible Android device if you trust the APK and its origin. This repository does not contain a source build or a verified release pipeline.
 
-Nutrition values come from the APK's bundled dataset and are shown for project demonstration. They are not medical advice.
+The chart uses APK data. The explorer additionally offers UK CoFID reference values with distinct serving units and provenance. Neither is medical advice.
