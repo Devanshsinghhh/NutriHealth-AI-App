@@ -5,7 +5,7 @@ This repository contains the **compiled Android APK** supplied for the project a
 ## Contents
 
 - [APK release asset](https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/download/v1.0.0-apk/base.apk) — original Android package (49,025,744 bytes; SHA-256 `9e4f668fd513cd57dbe357cc6dd7001ec3bd382525c968a4d0cd53d47e553a53`). GitHub stores this large binary as a release asset, rather than a tracked repository file.
-- `index.html`, `styles.css`, `planner.css`, `dashboard.css`, `apk-theme.css`, `app.js`, `planner.js`, `planner-engine.mjs`, `dashboard.js` — local web app with a profile wizard, overview dashboard, seven-day sample chart, nutrition analytics, local diet guide, food explorer, print/export controls, optional browser-only save, and APK download.
+- `index.html`, `styles.css`, `planner.css`, `dashboard.css`, `apk-theme.css`, `ui-refine.css`, `app.js`, `planner.js`, `planner-engine.mjs`, `dashboard.js` — local web app with a profile wizard, overview dashboard, seven-day sample chart, nutrition analytics, local diet guide, food explorer, print/export controls, optional browser-only save and delete, and APK download.
 - `foods.json` — all 676 food rows from the CSV packaged in the APK, including sugars, sodium, cholesterol and suggested water intake. Six rows had unquoted commas in food names and were repaired explicitly.
 - `scripts/extract_apk_foods.py` — reproducible extractor for `foods.json`: `python3 scripts/extract_apk_foods.py base.apk foods.json`.
 - `food-model.json` and `scripts/train_food_similarity.py` — deterministic nutrient-profile clustering trained on the 676 APK food rows. The explorer offers **Find similar nutrition** using learned groups.
@@ -32,7 +32,7 @@ Open <http://localhost:8000/> and select **Build a sample plan**. The webpage ru
 
 The planner uses the Mifflin–St Jeor resting-energy equation and rough activity multipliers. It adjusts the estimated maintenance energy by 10% for weight loss or gain, subject to a conservative minimum. It selects from named meal combinations in the APK's food dataset and scales listed servings; it does not make an AI model call. The day total may differ from the estimated target.
 
-Plans can be printed as a seven-day table or exported as JSON. The local diet guide explains the displayed calculations and limitations using preset responses; it is not a connected AI model. The profile is kept in browser memory and written to that browser's local storage only when **Save plan** is selected. Exported JSON includes the profile information.
+Plans can be printed as a seven-day table or exported as JSON. The local diet guide explains the displayed calculations and limitations using preset responses; it is not a connected AI model. The profile is kept in browser memory and written to that browser's local storage only when **Save plan** is selected. **Delete saved plan** removes that browser copy. Exported JSON includes the profile information.
 
 ## Food data and model updates
 

@@ -9,6 +9,7 @@ const previous = document.querySelector('#previous-step');
 const generate = document.querySelector('#generate-plan');
 const output = document.querySelector('#plan-output');
 const restore = document.querySelector('#restore-plan');
+const clearSaved = document.querySelector('#clear-saved');
 let currentStep = 0;
 let foods = null;
 let current = null;
@@ -21,7 +22,7 @@ fetch('foods.json').then(response => {
   showError('Food data could not load. Start this page using a local server and refresh.');
 });
 
-try { restore.hidden = !localStorage.getItem('nutrihealth-saved-plan-v1'); } catch { restore.hidden = true; }
+try { restore.hidden = clearSaved.hidden = !localStorage.getItem('nutrihealth-saved-plan-v1'); } catch { restore.hidden = clearSaved.hidden = true; }
 
 function showError(message) { error.textContent = message; error.hidden = false; }
 function clearError() { error.textContent = ''; error.hidden = true; }
@@ -45,6 +46,10 @@ function showStep(index) {
   generate.hidden = index !== panels.length - 1;
   if (index === panels.length - 1) { const profile = profileFromForm(); generate.textContent = profile.conditions.length || profile.allergies.length ? 'Open educational overview' : 'Generate sample chart'; }
   clearError();
+  const heading = panels[index].querySelector('h3');
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  panels[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function checkBaseline() {
@@ -126,9 +131,15 @@ function renderDay(index) {
   detail.replaceChildren();
   const heading = document.createElement('div'); heading.className = 'day-summary';
   const title = document.createElement('h4'); title.textContent = `${day.name} Daily Summary`;
-  const totals = document.createElement('span'); totals.textContent = `${day.totals.calories} / ${current.result.summary.target} kcal · P ${day.totals.protein}g · C ${day.totals.carbs}g · F ${day.totals.fat}g`;
-  heading.append(title, totals); detail.append(heading);
-  const schedule = document.createElement('h4'); schedule.textContent = 'Recommended Food Schedule & Nutrition'; detail.append(schedule);
+  const targetKcal = current.result.summary.target;
+  const percentage = Math.round(day.totals.calories / targetKcal * 100);
+  const totals = document.createElement('span'); totals.textContent = `${day.totals.calories} / ${targetKcal} kcal · ${percentage}% of estimate`;
+  const meter = document.createElement('div'); meter.className = 'day-meter'; meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', `${day.name} sample energy versus estimate`); meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', String(Math.max(targetKcal, day.totals.calories))); meter.setAttribute('aria-valuenow', String(day.totals.calories)); meter.setAttribute('aria-valuetext', `${day.totals.calories} of ${targetKcal} kcal`);
+  const fill = document.createElement('span'); fill.style.width = `${Math.min(100, percentage)}%`; meter.append(fill);
+  const macros = document.createElement('div'); macros.className = 'day-summary-macros';
+  for (const [key, value] of [['Protein', day.totals.protein], ['Carbs', day.totals.carbs], ['Fat', day.totals.fat], ['Fiber', day.totals.fiber]]) { const chip = document.createElement('span'); chip.textContent = `${key} ${value}g`; macros.append(chip); }
+  heading.append(title, totals, meter, macros); detail.append(heading);
+  const schedule = document.createElement('h4'); schedule.textContent = 'Sample meal schedule & nutrition'; detail.append(schedule);
   const list = document.createElement('div'); list.className = 'meal-list';
   const times = { Breakfast: '8:00 AM', Snack: '11:00 AM / 4:30 PM', Lunch: '1:30 PM', Dinner: '7:30 PM' };
   for (const [name, meal] of Object.entries(day.meals)) {
@@ -225,8 +236,9 @@ document.querySelector('#save-plan').addEventListener('click', event => {
   if (!current) return;
   try {
     localStorage.setItem('nutrihealth-saved-plan-v1', JSON.stringify(current));
-    restore.hidden = false;
+    restore.hidden = clearSaved.hidden = false;
     event.currentTarget.textContent = 'Saved on this device ✓';
+    document.querySelector('#saved-status').textContent = 'Saved in this browser.';
   } catch { alert('This browser could not save the plan locally.'); }
 });
 document.querySelector('#print-plan').addEventListener('click', () => window.print());
@@ -246,4 +258,12 @@ restore.addEventListener('click', () => {
     if (current.result.summary.errors.length) throw new Error('Invalid saved profile');
     dayIndex = 0; renderPlan();
   } catch { showError('The saved plan could not be opened. Generate a new plan.'); }
+});
+clearSaved.addEventListener('click', () => {
+  try {
+    localStorage.removeItem('nutrihealth-saved-plan-v1');
+    restore.hidden = clearSaved.hidden = true;
+    document.querySelector('#save-plan').textContent = 'Save plan';
+    document.querySelector('#saved-status').textContent = 'Saved copy deleted from this browser.';
+  } catch { showError('This browser could not delete the saved plan.'); }
 });

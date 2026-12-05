@@ -7,11 +7,19 @@ let regeneration = 0;
 function selectView(name) {
   if (tabs.find(button => button.dataset.view === name)?.disabled) return;
   activeView = name;
-  for (const button of tabs) button.setAttribute('aria-selected', String(button.dataset.view === name));
+  for (const button of tabs) { const selected = button.dataset.view === name; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; }
   for (const [key, section] of views) section.hidden = key !== name;
 }
 
 tabs.forEach(button => button.addEventListener('click', () => selectView(button.dataset.view)));
+document.querySelector('.dashboard-tabs').addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const available = tabs.filter(button => !button.disabled);
+  const index = available.indexOf(document.activeElement);
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? available.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + available.length) % available.length;
+  available[next].focus(); selectView(available[next].dataset.view);
+});
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -147,7 +155,7 @@ document.addEventListener('nutrihealth:plan', event => {
   current = event.detail;
   overview(current); analytics(current);
   const blocked = !current.result.days.length;
-  for (const button of tabs) if (button.dataset.view === 'chart' || button.dataset.view === 'analytics') button.disabled = blocked;
+  for (const button of tabs) if (button.dataset.view === 'chart' || button.dataset.view === 'analytics') { button.disabled = blocked; button.title = blocked ? 'An individual review is required before a chart is available' : ''; }
   selectView(blocked ? 'overview' : activeView);
   document.querySelector('#guide-messages').replaceChildren();
   addMessage(blocked ? 'This overview is educational. The selected condition or allergy needs individual review before you use a diet plan.' : 'Your sample chart is ready. Choose a suggested topic or ask how the estimates were made.', 'guide');

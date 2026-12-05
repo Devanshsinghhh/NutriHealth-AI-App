@@ -1,5 +1,7 @@
 # Verification record — 5 December 2026
 
+UI refinement: desktop 1280 px displayed a 260 px context sidebar and 838 px form; mobile 390 px had no document overflow and showed Planner/Foods navigation. Browser healthy-profile flow reached review with heading focus and generated seven day tabs and an energy meter. Save and delete controls showed the expected state; ArrowRight moved dashboard focus and selection from Overview to Chart. UK CoFID “lentil” search returned 33 entries. The first mobile explorer check exposed a sticky-tab overlap at the planner boundary; after removing sticky positioning, the final browser check confirmed relative positioning, no overflow, and readable dark About-section contrast.
+
 - Executed `python3 scripts/validate_food_data.py`: 676 APK rows, 2,635 unique CoFID codes, 3 flagged CoFID source anomalies, zero validation errors.
 - Compared CoFID XLSX header cells against importer column mappings for proximates, minerals and vitamins.
 - Localhost browser: healthy adult profile produced seven day tabs; condition profile (type 2 diabetes) produced an educational overview with chart and analytics tabs disabled; UK source filter plus “lentil” returned 33 records and the corrected UK CoFID badge; browser reported no console errors in the checked flow.
