@@ -32,19 +32,19 @@ function card(food) {
   const kcal = document.createElement('div');
   kcal.className = 'kcal';
   const energy = document.createElement('strong');
-  energy.textContent = 'Score: —';
+  energy.textContent = 'APK data';
   const unit = document.createElement('small');
   unit.textContent = 'kcal';
   kcal.append(energy, unit);
   top.append(info, kcal);
   const macros = document.createElement('div');
   macros.className = 'food-macros';
-  for (const [label, key] of [['Cal', 'calories'], ['P', 'protein'], ['C', 'carbs'], ['F', 'fat'], ['Fiber', 'fiber']]) {
+  for (const [label, key] of [['Cal', 'calories'], ['P', 'protein'], ['C', 'carbs'], ['F', 'fat'], ['Fiber', 'fiber'], ['Sugar', 'sugar'], ['Na', 'sodium']]) {
     const group = document.createElement('div');
     const caption = document.createElement('small');
     caption.textContent = label;
     const amount = document.createElement('b');
-    amount.textContent = `${format(food[key])}${key === 'calories' ? ' kcal' : 'g'}`;
+    amount.textContent = `${format(food[key])}${key === 'calories' ? ' kcal' : key === 'sodium' ? 'mg' : 'g'}`;
     group.append(caption, amount);
     macros.append(group);
   }
