@@ -21,7 +21,7 @@ function element(tag, text, className) {
 }
 
 function average(days, key) {
-  return days.length ? Math.round(days.reduce((total, day) => total + day.totals[key], 0) / days.length) : 0;
+  return days.length ? Math.round(days.reduce((total, day) => total + (Number(day.totals[key]) || 0), 0) / days.length) : 0;
 }
 
 function overview({ profile, result }) {
@@ -58,6 +58,13 @@ function metric(label, actual, target, suffix, color) {
   track.append(fill); box.append(header, track); return box;
 }
 
+function observedMetric(label, value, unit) {
+  const box = element('div', undefined, 'analytics-item');
+  const row = element('div', undefined, 'analytics-row');
+  row.append(element('strong', label), element('span', `${value} ${unit} recorded`));
+  box.append(row); return box;
+}
+
 function analytics({ result }) {
   const container = document.querySelector('#analytics-content');
   const days = result.days;
@@ -73,7 +80,9 @@ function analytics({ result }) {
     metric('Fats (g)', avg.fat, Math.round(energy * 0.3 / 9), ' g', 'gold'),
     metric('Dietary Fiber (g)', avg.fiber, 30, ' g', 'purple')
   );
-  const foot = element('p', `${day.name} chart totals. Sodium and sugars are unavailable in this web dataset. Macro reference bands (20% protein, 50% carbohydrate, 30% fat) are display benchmarks, not an individualized prescription.`, 'analytics-foot');
+  if (Number.isFinite(avg.sodium)) metrics.append(observedMetric('Sodium Intake (mg)', avg.sodium, 'mg'));
+  if (Number.isFinite(avg.sugar)) metrics.append(observedMetric('Sugars (g)', avg.sugar, 'g'));
+  const foot = element('p', `${day.name} chart totals from the APK's unverified CSV. Macro splits (20% protein, 50% carbohydrate, 30% fat) and fiber are display references, not individualized prescriptions. Total sugar is not the same as added sugar.`, 'analytics-foot');
   const week = element('div', undefined, 'weekly-bars');
   week.append(element('h5', 'Daily energy across the week'));
   const bars = element('div', undefined, 'weekly-grid');
