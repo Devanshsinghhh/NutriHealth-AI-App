@@ -140,11 +140,11 @@ function renderDay(index) {
     const panel = document.createElement('div'); panel.className = 'nutrient-panel';
     const label = document.createElement('strong'); label.textContent = 'Nutritional Composition:';
     const chips = document.createElement('div'); chips.className = 'nutrient-chips';
-    for (const [caption, value, css] of [['Calories', `${meal.totals.calories} kcal`, 'energy'], ['Protein', `${meal.totals.protein}g`, 'protein'], ['Carbs', `${meal.totals.carbs}g`, 'carbs'], ['Fat', `${meal.totals.fat}g`, 'fat'], ['Fiber', `${meal.totals.fiber}g`, 'fiber']]) {
+    for (const [caption, value, css] of [['Calories', `${meal.totals.calories} kcal`, 'energy'], ['Protein', `${meal.totals.protein}g`, 'protein'], ['Carbs', `${meal.totals.carbs}g`, 'carbs'], ['Fat', `${meal.totals.fat}g`, 'fat'], ['Fiber', `${meal.totals.fiber}g`, 'fiber'], ['Sugar', `${meal.totals.sugar ?? '—'}g`, 'sugar'], ['Sodium', `${meal.totals.sodium ?? '—'}mg`, 'sodium'], ['Suggested water', `${meal.totals.water ?? '—'}ml`, 'carbs']]) {
       const chip = document.createElement('span'); chip.className = `nutrient-chip ${css}`; chip.textContent = `${caption}: ${value}`; chips.append(chip);
     }
     panel.append(label, chips);
-    const portions = document.createElement('small'); portions.textContent = `Approx. ${meal.servings}× each listed serving. The dataset does not include reliable sugar or sodium for this web chart.`;
+    const portions = document.createElement('small'); portions.textContent = `Approx. ${meal.servings}× each listed serving. Values come from the APK's unverified food CSV.`;
     card.append(head, contents, panel, portions); list.append(card);
   }
   detail.append(list);
