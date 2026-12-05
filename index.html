@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1718">
   <meta name="description" content="NutriHealth AI Android app download and food nutrition explorer.">
-  <title>NutriHealth AI — Food Explorer</title>
+  <title>NutriHealth AI — Diet Planner Web App</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="planner.css">
+  <link rel="stylesheet" href="dashboard.css">
   <script src="app.js" defer></script>
   <script type="module" src="planner.js"></script>
+  <script type="module" src="dashboard.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -54,7 +56,16 @@
           <div id="form-error" class="form-error" role="alert" hidden></div><div class="form-actions"><button class="button secondary" type="button" id="previous-step" hidden>← Back</button><button class="button primary" type="button" id="next-step">Continue →</button><button class="button primary" type="submit" id="generate-plan" hidden>Generate sample chart →</button></div>
         </form>
       </div>
-      <div id="plan-output" class="plan-output" hidden aria-live="polite"><div class="plan-head"><div><p class="eyebrow">YOUR 7-DAY SAMPLE</p><h3>Nutrition plan</h3><p id="plan-subtitle"></p></div><div class="plan-actions"><button id="save-plan" type="button" class="button secondary">Save plan</button><button id="print-plan" type="button" class="button secondary">Print chart</button><button id="download-plan" type="button" class="button secondary">Export JSON</button></div></div><div id="plan-stats" class="plan-stats"></div><div id="plan-notes" class="plan-notes"></div><div id="day-tabs" class="day-tabs" role="tablist" aria-label="Choose day"></div><div id="day-detail" class="day-detail"></div><div id="print-chart" class="print-chart"></div><p class="field-hint">Amounts are approximate multiples of the dataset serving. Food preparation and actual portions may differ. This is a rule-based demonstration, not medical nutrition therapy.</p></div>
+      <div id="plan-output" class="plan-output" hidden aria-live="polite">
+        <div class="plan-head"><div><p class="eyebrow">NUTRIHEALTH AI · WEB APP</p><h3>Your nutrition dashboard</h3><p id="plan-subtitle"></p></div><div class="plan-actions"><button id="save-plan" type="button" class="button secondary">Save plan</button><button id="print-plan" type="button" class="button secondary">Print chart</button><button id="download-plan" type="button" class="button secondary">Export JSON</button></div></div>
+        <div id="plan-stats" class="plan-stats"></div><div id="plan-notes" class="plan-notes"></div>
+        <div class="dashboard-tabs" role="tablist" aria-label="Dashboard sections"><button type="button" role="tab" data-view="overview" aria-selected="true">Overview</button><button type="button" role="tab" data-view="chart" aria-selected="false">7-day chart</button><button type="button" role="tab" data-view="analytics" aria-selected="false">Nutrition analytics</button><button type="button" role="tab" data-view="guide" aria-selected="false">Diet guide</button></div>
+        <section id="view-overview" class="dashboard-view" aria-label="Profile and fitness overview"><h4>Profile & fitness overview</h4><div id="overview-content"></div></section>
+        <section id="view-chart" class="dashboard-view" aria-label="Seven-day diet chart" hidden><div class="view-heading"><h4>7-day diet chart</h4><button id="regenerate-plan" type="button" class="small-button">Try another chart ↻</button></div><div id="day-tabs" class="day-tabs" role="tablist" aria-label="Choose day"></div><div id="day-detail" class="day-detail"></div></section>
+        <section id="view-analytics" class="dashboard-view" aria-label="Nutrition analytics" hidden><h4>Nutrition analytics</h4><p class="view-intro">Approximate targets versus the average of the generated meals.</p><div id="analytics-content"></div></section>
+        <section id="view-guide" class="dashboard-view" aria-label="Diet guide" hidden><h4>Local diet guide</h4><p class="view-intro">Ask about your estimate, chart, macros, preferences, or limitations. Answers are preset explanations based on your plan; this is not an AI chat service or medical advice.</p><div class="guide-suggestions"><button type="button" data-question="How is my calorie target calculated?">Calorie target</button><button type="button" data-question="What do my macros mean?">Macros</button><button type="button" data-question="How are allergies handled?">Allergies</button><button type="button" data-question="Can this plan treat a disease?">Health conditions</button></div><div id="guide-messages" class="guide-messages" role="log" aria-live="polite"></div><form id="guide-form" class="guide-form"><label class="sr-only" for="guide-question">Ask the local diet guide</label><input id="guide-question" type="text" maxlength="240" placeholder="Ask about your plan…" required><button type="submit" class="button primary">Ask →</button></form></section>
+        <div id="print-chart" class="print-chart"></div><p class="field-hint">Amounts are approximate multiples of the dataset serving. Food preparation and actual portions may differ. This is a rule-based demonstration, not medical nutrition therapy.</p>
+      </div>
       <button type="button" class="restore-plan" id="restore-plan" hidden>Open saved plan from this browser →</button>
     </section>
 
