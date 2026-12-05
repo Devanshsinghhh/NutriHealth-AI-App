@@ -1,11 +1,11 @@
 # NutriHealth AI — APK and web companion
 
-This repository contains the **compiled Android APK** supplied for the project and a separate, static web companion. The original Flutter source code was not supplied and cannot be rebuilt from these files.
+This repository contains the **compiled Android APK** supplied for the project and a separate web app inspired by its four-step profile flow. The original Flutter source code was not supplied, so the web app is an independent, rule-based implementation rather than a port of the Android code.
 
 ## Contents
 
 - [APK release asset](https://github.com/Devanshsinghhh/NutriHealth-AI-App/releases/download/v1.0.0-apk/base.apk) — original Android package (49,025,744 bytes; SHA-256 `9e4f668fd513cd57dbe357cc6dd7001ec3bd382525c968a4d0cd53d47e553a53`). GitHub stores this large binary as a release asset, rather than a tracked repository file.
-- `index.html`, `styles.css`, `app.js` — local web page with a searchable food explorer and APK download.
+- `index.html`, `styles.css`, `planner.css`, `app.js`, `planner.js`, `planner-engine.mjs` — local web app with a profile wizard, seven-day sample chart, food explorer, print/export controls, optional browser-only save, and APK download.
 - `foods.json` — valid nutrition rows extracted from the CSV packaged in the APK. Six malformed CSV rows were skipped by the web companion.
 
 ## Run the web companion locally
@@ -16,7 +16,27 @@ From this directory:
 python3 -m http.server 8000
 ```
 
-Open <http://localhost:8000/>. The webpage runs in a browser; the APK runs on Android. Serving the APK on localhost does not make the Flutter app run in the browser.
+Open <http://localhost:8000/> and select **Build a sample plan**. The webpage runs in a browser; the APK runs on Android. Serving the APK on localhost does not make the Flutter app run in the browser.
+
+## What the web app does
+
+1. Collects adult age, sex used for the energy estimate, height, weight, and activity level.
+2. Collects a weight goal and health conditions.
+3. Collects a diet preference and named allergies/intolerances.
+4. Reviews the profile and generates an approximate seven-day chart with four meal slots and dataset nutrition totals.
+
+The planner uses the Mifflin–St Jeor resting-energy equation and rough activity multipliers. It adjusts the estimated maintenance energy by 10% for weight loss or gain, subject to a conservative minimum. It selects from named meal combinations in the APK's food dataset and scales listed servings; it does not make an AI model call. The day total may differ from the estimated target.
+
+Plans can be printed as a seven-day table or exported as JSON. The profile is kept in browser memory and written to that browser's local storage only when **Save plan** is selected. Exported JSON includes the profile information.
+
+## Safety and data limits
+
+- The supplied CSV has six malformed rows that were omitted from the web explorer; the remaining values were not checked against a validated nutrition database.
+- The CSV does not supply full ingredients, cross-contact details, preparation methods, or reliable information for all medical restrictions. Name-based allergy exclusions cannot guarantee a food is safe.
+- A selected health condition is flagged for clinician/dietitian review. The planner does not implement disease-specific medical nutrition therapy. It does not generate an automated chart for kidney disease or pregnancy/breastfeeding.
+- The estimate is for adults. It is not a diagnosis or prescription. If the profile is outside the supported range, or weight loss is requested below an estimated BMI of 18.5, the chart is unavailable.
+
+Background sources: [Mifflin et al. (1990)](https://pubmed.ncbi.nlm.nih.gov/2305711/), [NIDDK body weight planner scope](https://www.niddk.nih.gov/health-information/weight-management/body-weight-planner), [NIDDK kidney disease nutrition](https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/healthy-eating-adults-chronic-kidney-disease), [ADA individualized diabetes meal planning](https://diabetes.org/food-nutrition/meal-planning), and [FARE allergen cross-contact guidance](https://www.foodallergy.org/resources/avoiding-cross-contact).
 
 ## Android installation
 
