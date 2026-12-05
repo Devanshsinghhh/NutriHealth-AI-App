@@ -48,6 +48,11 @@ function card(food) {
     group.append(caption, amount); macros.append(group);
   }
   article.append(top, macros);
+  if (food.qualityFlags?.length) {
+    const warning = document.createElement('p'); warning.className = 'food-quality-warning';
+    warning.textContent = `Source data warning: ${food.qualityFlags.join('; ')}. Check the source before using these values.`;
+    article.append(warning);
+  }
   const extra = food.source === 'UK CoFID 2021'
     ? [['Iron', 'iron', 'mg'], ['Calcium', 'calcium', 'mg'], ['Potassium', 'potassium', 'mg'], ['Vitamin D', 'vitamin_d_ug', 'µg'], ['Vitamin B12', 'vitamin_b12_ug', 'µg'], ['Vitamin C', 'vitamin_c_mg', 'mg'], ['Folate', 'folate_ug', 'µg']]
     : food.source ? [] : [['Cholesterol', 'cholesterol', 'mg'], ['Suggested water', 'water', 'ml']];

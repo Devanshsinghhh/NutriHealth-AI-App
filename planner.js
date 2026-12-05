@@ -1,4 +1,4 @@
-import { estimate, generatePlan } from './planner-engine.mjs?v=3';
+import { estimate, generatePlan } from './planner-engine.mjs?v=4';
 
 const form = document.querySelector('#profile-form');
 const panels = [...document.querySelectorAll('.step-panel')];
@@ -43,7 +43,7 @@ function showStep(index) {
   previous.hidden = index === 0;
   next.hidden = index === panels.length - 1;
   generate.hidden = index !== panels.length - 1;
-  if (index === panels.length - 1) generate.textContent = profileFromForm().conditions.length ? 'Open educational overview' : 'Generate sample chart';
+  if (index === panels.length - 1) { const profile = profileFromForm(); generate.textContent = profile.conditions.length || profile.allergies.length ? 'Open educational overview' : 'Generate sample chart'; }
   clearError();
 }
 
@@ -79,7 +79,7 @@ function review() {
   const preview = document.querySelector('#estimate-preview');
   preview.replaceChildren();
   if (summary.errors.length || summary.blocked) {
-    preview.textContent = summary.errors.length ? summary.errors.join(' ') : 'Clinician review required. You can continue to the educational overview, but no automated diet chart or clinical target will be generated.';
+    preview.textContent = summary.errors.length ? summary.errors.join(' ') : 'Individual review required. You can continue to the educational overview, but no automated diet chart or clinical target will be generated.';
     return;
   }
   const grid = document.createElement('div'); grid.className = 'estimate-grid';
@@ -158,9 +158,9 @@ function renderPlan() {
   const goalName = { lose: 'Decrease Weight', maintain: 'Maintain Weight', gain: 'Increase Weight' };
   document.querySelector('#plan-subtitle').textContent = days.length
     ? `Healthy / General • ${goalName[profile.goal]} · approximate servings`
-    : 'Educational overview · clinician review required';
+    : 'Educational overview · individual review required';
   document.querySelector('#plan-stats').replaceChildren(...(summary.blocked
-    ? [stat('Plan status', 'Clinician review'), stat('Food guidance', 'Educational only')]
+    ? [stat('Plan status', 'Individual review'), stat('Food guidance', 'Educational only')]
     : [stat('Estimated BMI', summary.bmi ?? '—'), stat('Estimated resting energy', summary.bmr ? `${summary.bmr} kcal` : '—'), stat('Estimated maintenance', summary.maintenance ? `${summary.maintenance} kcal` : '—'), stat('Sample daily goal', summary.target ? `${summary.target} kcal` : '—')]));
   const notes = document.querySelector('#plan-notes');
   notes.replaceChildren(...summary.notes.map(message => {

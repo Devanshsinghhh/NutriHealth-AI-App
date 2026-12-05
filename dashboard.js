@@ -39,12 +39,12 @@ function overview({ profile, result }) {
     ['Activity', names[profile.activity] || '—'], ['Weight goal', names[profile.goal] || '—'],
     ['Food preference', profile.diet], ['Health flags', profile.conditions.length ? profile.conditions.join(', ') : 'None selected'],
     ['Named exclusions', profile.allergies.length ? profile.allergies.join(', ') : 'None selected'],
-    ['Estimated energy', result.summary.blocked ? 'Clinical review required' : `${result.summary.maintenance} kcal/day maintenance`]
+    ['Estimated energy', result.summary.blocked ? 'Individual review required' : `${result.summary.maintenance} kcal/day maintenance`]
   ]) {
     const card = element('div', undefined, 'overview-item');
     card.append(element('span', label), element('strong', value)); details.append(card);
   }
-  const note = element('p', result.summary.blocked ? 'Educational information only. Your selected condition may change energy, nutrient, or food needs. Ask your clinician or registered dietitian to review your individual situation before using a meal plan.' : 'Review ingredient labels and preparation details. The generated chart is an approximate sample.', 'overview-footer');
+  const note = element('p', result.summary.blocked ? 'Educational information only. The selected health condition or food restriction needs individual review. Check ingredients, labels and cross-contact; ask a qualified clinician or dietitian before using a meal plan.' : 'Review ingredient labels and preparation details. The generated chart is an approximate sample.', 'overview-footer');
   target.replaceChildren(hero, details, note);
   if (result.summary.blocked) {
     const resources = element('div', undefined, 'clinical-resources');
@@ -52,6 +52,7 @@ function overview({ profile, result }) {
     const links = [['NIDDK: healthy eating and weight management', 'https://www.niddk.nih.gov/health-information/weight-management/healthy-eating-physical-activity-for-life']];
     if (profile.conditions.includes('kidney')) links.push(['NIDDK: kidney disease and nutrition', 'https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/healthy-eating-adults-chronic-kidney-disease']);
     if (profile.conditions.includes('diabetes')) links.push(['American Diabetes Association: meal planning', 'https://diabetes.org/food-nutrition/meal-planning']);
+    if (profile.allergies.length) links.push(['Food Allergy Research & Education: avoiding cross-contact', 'https://www.foodallergy.org/resources/avoiding-cross-contact']);
     for (const [label, url] of links) {
       const link = element('a', `${label} ↗`); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; resources.append(link);
     }
@@ -149,5 +150,5 @@ document.addEventListener('nutrihealth:plan', event => {
   for (const button of tabs) if (button.dataset.view === 'chart' || button.dataset.view === 'analytics') button.disabled = blocked;
   selectView(blocked ? 'overview' : activeView);
   document.querySelector('#guide-messages').replaceChildren();
-  addMessage(blocked ? 'This overview is educational. A clinician or registered dietitian should review your condition before you use a diet plan.' : 'Your sample chart is ready. Choose a suggested topic or ask how the estimates were made.', 'guide');
+  addMessage(blocked ? 'This overview is educational. The selected condition or allergy needs individual review before you use a diet plan.' : 'Your sample chart is ready. Choose a suggested topic or ask how the estimates were made.', 'guide');
 });

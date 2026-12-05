@@ -59,6 +59,11 @@ def convert(path):
               'sourceUrl':'https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid'}
         for key,(sheet,column) in FIELDS.items():
             food[key]=numeric(sheets[sheet].get(code,{}).get(column))
+        flags=[]
+        for key in ('protein','fat','carbs','fiber','sugar'):
+            if food[key] is not None and food[key] > 100:
+                flags.append(f'{key} exceeds 100 g per 100 g in source')
+        if flags: food['qualityFlags']=flags
         foods.append(food)
     if len(foods)<1000: raise ValueError(f'Unexpectedly few usable foods: {len(foods)}')
     return foods

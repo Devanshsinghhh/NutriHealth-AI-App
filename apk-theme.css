@@ -28,3 +28,4 @@ body{background:var(--navy);color:#f8fafc}a:hover{color:var(--green)}.topbar{bor
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px;background:var(--slate);color:var(--muted)}
 @media(max-width:620px){.step-list{gap:3px;padding:5px}.step-list li{font-size:0;min-height:36px;padding:4px}.step-list li:before{font-size:11px}.step-list li.current{font-size:10px;gap:4px}.step-panel h3{font-size:22px}.step-kicker{font-size:10px}.clinical-resources{padding:16px}.food-card-top{flex-wrap:wrap}.food-card .kcal{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.step-panel{animation:none}.food-card{transition:none}.food-card:hover{transform:none}}
+.food-quality-warning{margin:12px 0 0;padding:9px 11px;border:1px solid #8b731e;background:#433d27;color:#facc15;border-radius:8px;font-size:12px;line-height:1.5}

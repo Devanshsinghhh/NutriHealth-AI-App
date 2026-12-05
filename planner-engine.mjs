@@ -57,6 +57,7 @@ const ALLERGEN = {
 };
 
 export function validateProfile(profile) {
+  if (!profile || typeof profile !== 'object') return ['Enter a complete profile.'];
   const age = Number(profile.age), height = Number(profile.height), weight = Number(profile.weight);
   const errors = [];
   if (!profile.sex || !['female', 'male'].includes(profile.sex)) errors.push('Choose the sex used for the energy estimate.');
@@ -66,6 +67,7 @@ export function validateProfile(profile) {
   if (!ACTIVITY[profile.activity]) errors.push('Choose an activity level.');
   if (!['lose', 'maintain', 'gain'].includes(profile.goal)) errors.push('Choose a weight goal.');
   if (!['omnivore', 'vegetarian', 'vegan'].includes(profile.diet)) errors.push('Choose a diet preference.');
+  if (!Array.isArray(profile.conditions) || !Array.isArray(profile.allergies)) errors.push('Check the selected conditions and allergies.');
   if (profile.goal === 'lose' && Number.isFinite(height) && Number.isFinite(weight) && weight / ((height / 100) ** 2) < 18.5) errors.push('Weight-loss planning is unavailable when the estimated BMI is below 18.5.');
   return errors;
 }
@@ -80,10 +82,11 @@ export function estimate(profile) {
   const adjustment = profile.goal === 'lose' ? -0.10 : profile.goal === 'gain' ? 0.10 : 0;
   const floor = profile.sex === 'female' ? 1200 : 1500;
   const target = Math.max(floor, Math.round((maintenance * (1 + adjustment)) / 10) * 10);
-  const conditions = Array.isArray(profile.conditions) ? profile.conditions : [];
-  const blocked = conditions.some(x => x !== 'none');
+  const conditions = profile.conditions;
+  const allergies = profile.allergies;
+  const blocked = conditions.some(x => x !== 'none') || allergies.length > 0;
   const notes = blocked
-    ? ['A health condition was selected. This app shows educational nutrition information, but does not generate a diet chart for this profile. A qualified clinician or registered dietitian should review individual needs first.']
+    ? [conditions.some(x => x !== 'none') ? 'A health condition was selected. This app shows educational nutrition information, but does not generate a diet chart for this profile. A qualified clinician or registered dietitian should review individual needs first.' : 'An allergy or intolerance was selected. The food dataset lacks full ingredient and cross-contact records, so an automated chart cannot be verified safe. Review foods and labels with a qualified professional.']
     : ['Energy and portions are rough estimates. The APK food dataset has not been independently validated.', INGREDIENTS_UNVERIFIED];
   if (target === floor && maintenance * (1 + adjustment) < floor) notes.push('The estimate reached a conservative calorie floor. Discuss your energy needs with a professional.');
   return { errors: [], bmi: Math.round(bmi * 10) / 10, bmr: Math.round(bmr), maintenance: Math.round(maintenance), target, blocked, notes };
