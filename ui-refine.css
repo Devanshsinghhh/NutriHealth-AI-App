@@ -105,3 +105,5 @@ body{background:var(--canvas);color:var(--copy)}
 @media(max-width:350px){.food-macros{grid-template-columns:repeat(2,minmax(0,1fr))}.step-list{gap:2px}.plan-actions{grid-template-columns:1fr 1fr}.plan-actions .button{font-size:12px}}
 @media print{.mobile-nav,.dataset-info{display:none!important}body{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.planner-page .topbar nav a[aria-current=page]{background:var(--panel);color:var(--accent)}
+.planner-page .planner{min-height:calc(100vh - 210px)}

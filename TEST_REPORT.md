@@ -10,6 +10,9 @@ UI refinement: desktop 1280 px displayed a 260 px context sidebar and 838 px for
 - JavaScript CLI syntax checks were not run: the shell environment did not have a `node` executable. Browser execution is the available JS verification. No clinical validation, full accessibility audit, load test, penetration test or comprehensive end-to-end suite has been completed.
 # UI refinement verification — 5 December 2026
 
+- Separated Home/Foods/About from the planner. The hero **Build a sample plan** link navigated to `/planner.html#planner`, which contained the form but no explorer. Its Foods navigation returned to `/index.html#explore`.
+- At 390 px, the dedicated planner showed the bottom navigation with no horizontal overflow; a valid baseline advanced to the next step. Reload returned the test profile to step one and the browser reported no console errors.
+
 - Local browser: 320 px mobile and 1280 px desktop had no document horizontal overflow; desktop foods used two columns and the mobile bottom bar was hidden.
 - Mobile Foods route selected, search for “banana” returned six matches, A–Z sort applied, an impossible query showed the empty state, and Clear filters restored 3311 foods and default sort.
 - Healthy adult example (age 25, 170 cm, 68 kg, moderately active) advanced through all four steps and generated a visible seven day chart with seven day tabs. This checks the UI flow, not clinical suitability.

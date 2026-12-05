@@ -158,7 +158,7 @@ document.querySelector('#reset-filters').addEventListener('click', () => {
 const mobileRoutes = [...document.querySelectorAll('.mobile-nav a')];
 function updateMobileRoute() {
   const hash = location.hash.slice(1);
-  const route = hash === 'explore' || hash === 'about' ? hash : 'planner';
+  const route = hash === 'about' ? 'about' : 'explore';
   mobileRoutes.forEach(link => {
     if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
